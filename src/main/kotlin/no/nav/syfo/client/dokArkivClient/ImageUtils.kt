@@ -1,6 +1,7 @@
 package no.nav.syfo.client.dokArkivClient
 
 import java.awt.Color
+import java.awt.color.ColorSpace
 import java.awt.geom.AffineTransform
 import java.awt.image.AffineTransformOp
 import java.awt.image.AffineTransformOp.TYPE_BILINEAR
@@ -44,7 +45,10 @@ private fun to8BitImage(image: BufferedImage): BufferedImage {
     ) {
         return image
     }
-    val convertedImage = BufferedImage(image.width, image.height, BufferedImage.TYPE_INT_RGB)
+    val type =
+        if (image.colorModel.colorSpace.type == ColorSpace.TYPE_GRAY) BufferedImage.TYPE_BYTE_GRAY
+        else BufferedImage.TYPE_INT_RGB
+    val convertedImage = BufferedImage(image.width, image.height, type)
     val graphics = convertedImage.createGraphics()
     try {
         graphics.drawImage(image, 0, 0, Color.WHITE, null)

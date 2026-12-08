@@ -11,6 +11,8 @@ import java.io.ByteArrayOutputStream
 import javax.imageio.ImageIO
 import kotlin.math.roundToInt
 import org.apache.pdfbox.pdmodel.PDDocument
+import org.apache.pdfbox.pdmodel.graphics.color.PDDeviceGray
+import org.apache.pdfbox.pdmodel.graphics.color.PDDeviceRGB
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -77,6 +79,10 @@ internal class ImageUtilsTest {
             assertEquals(maxOf(image.width, image.height), embeddedImage.height)
             assertEquals(8, embeddedImage.bitsPerComponent)
             assertNull(embeddedImage.softMask)
+            val expectedColorSpace =
+                if (image.colorModel.colorSpace.type == ColorSpace.TYPE_GRAY) PDDeviceGray.INSTANCE
+                else PDDeviceRGB.INSTANCE
+            assertEquals(expectedColorSpace, embeddedImage.colorSpace)
             val expected = expectedColor(image)
             val actual = Color(embeddedImage.image.getRGB(0, 0))
             assertEquals(expected.red.toDouble(), actual.red.toDouble(), 2.0)
