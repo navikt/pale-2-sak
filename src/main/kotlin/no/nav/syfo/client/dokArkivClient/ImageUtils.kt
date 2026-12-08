@@ -1,5 +1,7 @@
 package no.nav.syfo.client.dokArkivClient
 
+import java.awt.Color
+import java.awt.color.ColorSpace
 import java.awt.geom.AffineTransform
 import java.awt.image.AffineTransformOp
 import java.awt.image.AffineTransformOp.TYPE_BILINEAR
@@ -19,7 +21,8 @@ fun imageToPDF(imageStream: InputStream, outputStream: OutputStream) {
     PDDocument().use { document ->
         val page = PDPage(PDRectangle.A4)
         document.addPage(page)
-        val image = toPortait(ImageIO.read(imageStream))
+
+        val image = toPortait(to8BitImage(ImageIO.read(imageStream)))
 
         val quality = 1.0f
 
@@ -32,6 +35,27 @@ fun imageToPDF(imageStream: InputStream, outputStream: OutputStream) {
 
         document.save(outputStream)
     }
+}
+
+private fun to8BitImage(image: BufferedImage): BufferedImage {
+    if (
+        image.type != BufferedImage.TYPE_CUSTOM &&
+            !image.colorModel.hasAlpha() &&
+            image.sampleModel.sampleSize.all { it <= 8 }
+    ) {
+        return image
+    }
+    val type =
+        if (image.colorModel.colorSpace.type == ColorSpace.TYPE_GRAY) BufferedImage.TYPE_BYTE_GRAY
+        else BufferedImage.TYPE_INT_RGB
+    val convertedImage = BufferedImage(image.width, image.height, type)
+    val graphics = convertedImage.createGraphics()
+    try {
+        graphics.drawImage(image, 0, 0, Color.WHITE, null)
+    } finally {
+        graphics.dispose()
+    }
+    return convertedImage
 }
 
 private fun toPortait(image: BufferedImage): BufferedImage {
