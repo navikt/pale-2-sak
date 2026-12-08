@@ -1,5 +1,6 @@
 package no.nav.syfo.client.dokArkivClient
 
+import java.awt.Color
 import java.awt.geom.AffineTransform
 import java.awt.image.AffineTransformOp
 import java.awt.image.AffineTransformOp.TYPE_BILINEAR
@@ -36,15 +37,17 @@ fun imageToPDF(imageStream: InputStream, outputStream: OutputStream) {
 }
 
 private fun to8BitImage(image: BufferedImage): BufferedImage {
-    if (image.type != BufferedImage.TYPE_CUSTOM && image.sampleModel.sampleSize.all { it <= 8 }) {
+    if (
+        image.type != BufferedImage.TYPE_CUSTOM &&
+            !image.colorModel.hasAlpha() &&
+            image.sampleModel.sampleSize.all { it <= 8 }
+    ) {
         return image
     }
-    val type =
-        if (image.colorModel.hasAlpha()) BufferedImage.TYPE_INT_ARGB else BufferedImage.TYPE_INT_RGB
-    val convertedImage = BufferedImage(image.width, image.height, type)
+    val convertedImage = BufferedImage(image.width, image.height, BufferedImage.TYPE_INT_RGB)
     val graphics = convertedImage.createGraphics()
     try {
-        graphics.drawImage(image, 0, 0, null)
+        graphics.drawImage(image, 0, 0, Color.WHITE, null)
     } finally {
         graphics.dispose()
     }

@@ -1,28 +1,31 @@
- package no.nav.syfo.client.dokArkivClient
+package no.nav.syfo.client.dokArkivClient
 
- import java.awt.Color
- import java.awt.Transparency
- import java.awt.color.ColorSpace
- import java.awt.image.BufferedImage
- import java.awt.image.ComponentColorModel
- import java.awt.image.DataBuffer
- import java.awt.image.Raster
- import java.io.ByteArrayOutputStream
- import javax.imageio.ImageIO
- import org.apache.pdfbox.pdmodel.PDDocument
- import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject
- import org.junit.jupiter.api.Assertions.assertEquals
- import org.junit.jupiter.api.Assertions.assertInstanceOf
- import org.junit.jupiter.api.Assertions.assertTrue
- import org.junit.jupiter.params.ParameterizedTest
- import org.junit.jupiter.params.provider.CsvSource
+import java.awt.Color
+import java.awt.Transparency
+import java.awt.color.ColorSpace
+import java.awt.image.BufferedImage
+import java.awt.image.ComponentColorModel
+import java.awt.image.DataBuffer
+import java.awt.image.Raster
+import java.io.ByteArrayOutputStream
+import javax.imageio.ImageIO
+import kotlin.math.roundToInt
+import org.apache.pdfbox.pdmodel.PDDocument
+import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 
- internal class ImageUtilsTest {
+internal class ImageUtilsTest {
     @ParameterizedTest
     @CsvSource("32, 64", "64, 32")
     fun `Converts 16-bit grayscale PNG to PDF`(width: Int, height: Int) {
         assertPngConvertsToPdf(BufferedImage(width, height, BufferedImage.TYPE_USHORT_GRAY))
     }
+
     @ParameterizedTest
     @CsvSource("32, 64, false", "64, 32, false", "32, 64, true", "64, 32, true")
     fun `Converts 16-bit RGB PNG to PDF`(width: Int, height: Int, hasAlpha: Boolean) {
@@ -44,6 +47,7 @@
             )
         assertPngConvertsToPdf(BufferedImage(colorModel, raster, false, null))
     }
+
     private fun assertPngConvertsToPdf(image: BufferedImage) {
         val color = Color(64, 128, 192, if (image.colorModel.hasAlpha()) 128 else 255)
         for (x in 0 until image.width) {
@@ -72,13 +76,23 @@
             assertEquals(minOf(image.width, image.height), embeddedImage.width)
             assertEquals(maxOf(image.width, image.height), embeddedImage.height)
             assertEquals(8, embeddedImage.bitsPerComponent)
-            assertEquals(image.colorModel.hasAlpha(), embeddedImage.softMask != null)
-            val expected = Color(image.getRGB(0, 0), true)
-            val actual = Color(embeddedImage.image.getRGB(0, 0), true)
+            assertNull(embeddedImage.softMask)
+            val expected = expectedColor(image)
+            val actual = Color(embeddedImage.image.getRGB(0, 0))
             assertEquals(expected.red.toDouble(), actual.red.toDouble(), 2.0)
             assertEquals(expected.green.toDouble(), actual.green.toDouble(), 2.0)
             assertEquals(expected.blue.toDouble(), actual.blue.toDouble(), 2.0)
-            assertEquals(expected.alpha.toDouble(), actual.alpha.toDouble(), 1.0)
         }
     }
- }
+
+    private fun expectedColor(image: BufferedImage): Color {
+        if (image.colorModel.colorSpace.type == ColorSpace.TYPE_GRAY) {
+            val gray = image.raster.getSample(0, 0, 0) shr 8
+            return Color(gray, gray, gray)
+        }
+        val color = Color(image.getRGB(0, 0), true)
+        val alpha = color.alpha / 255.0
+        fun onWhite(component: Int) = (component * alpha + 255 * (1 - alpha)).roundToInt()
+        return Color(onWhite(color.red), onWhite(color.green), onWhite(color.blue))
+    }
+}
