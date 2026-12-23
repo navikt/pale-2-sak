@@ -8,7 +8,7 @@ val javaVersion = JvmTarget.JVM_25
 
 val coroutinesVersion="1.11.0"
 val jacksonVersion="3.2.4"
-val kafkaVersion="4.3.1"
+val kafkaVersion="4.3.2"
 val ktorVersion="3.6.0"
 val logstashLogbackEncoder="9.0"
 val logbackVersion="1.6.5"
